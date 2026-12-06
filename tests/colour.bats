@@ -8,7 +8,7 @@ bats_require_minimum_version 1.5.0
                 --priority overdue \
                 example/projects/obelisk.md
 
-    m=$'\033[1m\033[35m'
+    m=$'\033[1;35m'
     r=$'\033[0m'
     expected_output=$(sed -e 's/^        //' <<EOF
         ${m}example/projects/obelisk.md:${r}

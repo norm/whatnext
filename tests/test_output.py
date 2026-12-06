@@ -40,7 +40,7 @@ class TestColourOutput:
         )]
         tasks = flatten_by_priority(filtered)
         output = format_tasks(tasks, width=80, use_colour=True)
-        m = "\x1b[1m\x1b[35m"
+        m = "\x1b[1;35m"
         r = "\x1b[0m"
         expected = dedent(f"""\
             {m}example/projects/obelisk.md:{r}
