@@ -17,7 +17,7 @@ class TestFilterMuted:
             - [ ] second task
         """))
 
-        filtered, count = filter_muted(data, [])
+        filtered, count = filter_muted(data, [], ".")
 
         assert len(filtered[0][1]) == 2
         assert count == 0
@@ -28,7 +28,7 @@ class TestFilterMuted:
             - [ ] buy oranges
         """))
 
-        filtered, count = filter_muted(data, ["apples"])
+        filtered, count = filter_muted(data, ["apples"], ".")
 
         assert len(filtered[0][1]) == 1
         assert filtered[0][1][0].text == "buy oranges"
@@ -42,7 +42,7 @@ class TestFilterMuted:
             - [ ] plant seeds
         """))
 
-        filtered, count = filter_muted(data, ["shopping"])
+        filtered, count = filter_muted(data, ["shopping"], ".")
 
         assert len(filtered[0][1]) == 1
         assert filtered[0][1][0].text == "plant seeds"
@@ -54,7 +54,7 @@ class TestFilterMuted:
             - [ ] buy oranges
         """))
 
-        filtered, count = filter_muted(data, ["apples"])
+        filtered, count = filter_muted(data, ["apples"], ".")
 
         assert len(filtered[0][1]) == 1
         assert filtered[0][1][0].text == "buy oranges"
@@ -67,7 +67,7 @@ class TestFilterMuted:
             - [ ] buy bananas
         """))
 
-        filtered, count = filter_muted(data, ["apples", "oranges"])
+        filtered, count = filter_muted(data, ["apples", "oranges"], ".")
 
         assert len(filtered[0][1]) == 1
         assert filtered[0][1][0].text == "buy bananas"
@@ -79,7 +79,7 @@ class TestFilterMuted:
             - [ ] buy oranges
         """))
 
-        filtered, count = filter_muted(data, ["bananas"])
+        filtered, count = filter_muted(data, ["bananas"], ".")
 
         assert len(filtered[0][1]) == 2
         assert count == 0
@@ -95,7 +95,7 @@ class TestFilterMuted:
         )
         data = [(file1, file1.tasks), (file2, file2.tasks)]
 
-        filtered, count = filter_muted(data, ["apples"])
+        filtered, count = filter_muted(data, ["apples"], ".")
 
         assert len(filtered[0][1]) == 1
         assert len(filtered[1][1]) == 1
@@ -109,7 +109,23 @@ class TestFilterMuted:
         )
         data = [(file, file.tasks)]
 
-        filtered, count = filter_muted(data, ["shopping"])
+        filtered, count = filter_muted(data, ["shopping"], ".")
 
         assert len(filtered[0][1]) == 0
         assert count == 2
+
+    def test_pattern_matches_path_relative_to_root(self):
+        file = MarkdownFile(
+            source_string="- [ ] order squash seeds\n",
+            path="example/projects/harvest.md",
+            today=date(2025, 1, 1),
+        )
+        data = [(file, file.tasks)]
+
+        filtered, count = filter_muted(data, ["example/projects"], "example")
+        assert len(filtered[0][1]) == 1
+        assert count == 0
+
+        filtered, count = filter_muted(data, ["projects/harvest"], "example")
+        assert len(filtered[0][1]) == 0
+        assert count == 1

@@ -15,4 +15,21 @@ from showing up as available for them to work on.
 - [X] `whatnext --mute 'period' 'pattern'` creates the entry
         - period is formatted like 1d, 2d, 1w, 1m, 2m3w
         - pattern cannot be empty
-- [ ] if `whatnext [...]` produces no tasks, try again without the mute list
+- [X] if `whatnext [...]` produces no tasks, try again without the mute list
+
+A scoped query ignores the mute: it is read from the root, but the positional
+path re-roots the search, so a root pattern no longer matches the rebased
+paths.
+
+```
+(computer)% cat .whatnext.mute
+[[mute]]
+until = 2099-01-01T00:00:00
+pattern = "sub/Characters"
+(computer)% whatnext | tail -1                   # muted from the root
+(3 tasks muted)
+(computer)% whatnext sub | grep -c Characters/   # revealed when scoped
+3
+```
+
+- [X] a scoped query should match the mute against paths from the root

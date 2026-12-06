@@ -15,6 +15,7 @@ using the `due` directive: `@due 2025-12-25`.
 - Directives inside fences, blockquotes and indented code are ignored.
 - An unclosed fence in an included file no longer swallows the rest.
 - Directives must start a word, so `user@due 2025-12-15` is just text.
+- Mute patterns containing paths work when the query is scoped to subdirs.
 
 
 ## [v3.6] - 2026-11-13

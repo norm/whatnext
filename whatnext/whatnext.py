@@ -261,14 +261,14 @@ def filter_phases(data):
     return result
 
 
-def filter_muted(data, mute_patterns):
+def filter_muted(data, mute_patterns, root):
     if not mute_patterns:
         return data, 0
 
     muted_count = 0
     result = []
     for file, tasks in data:
-        file_lower = file.display_path.lower()
+        file_lower = os.path.relpath(file.path, root).lower()
         filtered_tasks = []
         for task in tasks:
             heading_lower = ""
@@ -835,7 +835,9 @@ def run():
     pre_mute_data = None
     if not args.all and not args.ignore_all and not args.ignore_mute:
         pre_mute_data = filtered_data
-        filtered_data, muted_count = filter_muted(filtered_data, mute_patterns)
+        filtered_data, muted_count = filter_muted(
+            filtered_data, mute_patterns, os.path.dirname(config_path)
+        )
 
     if args.summary:
         output = format_summary(

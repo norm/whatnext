@@ -190,3 +190,163 @@ bats_require_minimum_version 1.5.0
         [[ $status -eq 0 ]]
     done
 }
+
+@test "root mute applies to a scoped query" {
+    export WHATNEXT_TODAY=2025-01-01
+    cp -r example/. "$BATS_TEST_TMPDIR"
+    cd "$BATS_TEST_TMPDIR"
+
+    sed -e 's/^        //' > .whatnext.mute <<-EOF
+        [[mute]]
+        until = 2099-12-31T23:59:59
+        pattern = "projects/harvest"
+	EOF
+
+    expected_output=$(sed -e 's/^        //' <<-EOF
+        obelisk.md:
+            # Project Obelisk / Discovery / OVERDUE 30y 2m
+            Mess with Jackson
+            - [<] watch archaeologists discover (needs time machine)
+
+        curtain.md:
+            # Project Curtain / Final bow
+            - [ ] Take a bow
+        fountain.md:
+            - [ ] nigredo, the blackening or melanosis
+        obelisk.md:
+            # Project Obelisk
+            Something something star gate
+            - [/] carve runes into obelisk
+            - [ ] research into runic meaning
+            - [ ] bury obelisk in desert
+        tinsel.md:
+            # Project Tinsel
+            - [ ] send Christmas cards
+            # Project Tinsel / Christmas dinner
+            - [ ] book Christmas delivery
+            - [ ] prep the make-ahead gravy
+            - [ ] roast the potatoes
+            - [ ] prep sprouts
+
+        (6 tasks muted)
+	EOF
+    )
+
+    run --separate-stderr \
+        whatnext projects
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [[ $status -eq 0 ]]
+}
+
+@test "mute from a config outside the dir root applies" {
+    export WHATNEXT_TODAY=2025-01-01
+    mkdir "$BATS_TEST_TMPDIR/project"
+    cp -r example/. "$BATS_TEST_TMPDIR/project"
+    cd "$BATS_TEST_TMPDIR/project"
+
+    # only matches if paths are relative to the config, not the dir root
+    sed -e 's/^        //' > "$BATS_TEST_TMPDIR/.whatnext.mute" <<-EOF
+        [[mute]]
+        until = 2099-12-31T23:59:59
+        pattern = "project/projects/harvest"
+	EOF
+
+    expected_output=$(sed -e 's/^        //' <<-EOF
+        obelisk.md:
+            # Project Obelisk / Discovery / OVERDUE 30y 2m
+            Mess with Jackson
+            - [<] watch archaeologists discover (needs time machine)
+
+        curtain.md:
+            # Project Curtain / Final bow
+            - [ ] Take a bow
+        fountain.md:
+            - [ ] nigredo, the blackening or melanosis
+        obelisk.md:
+            # Project Obelisk
+            Something something star gate
+            - [/] carve runes into obelisk
+            - [ ] research into runic meaning
+            - [ ] bury obelisk in desert
+        tinsel.md:
+            # Project Tinsel
+            - [ ] send Christmas cards
+            # Project Tinsel / Christmas dinner
+            - [ ] book Christmas delivery
+            - [ ] prep the make-ahead gravy
+            - [ ] roast the potatoes
+            - [ ] prep sprouts
+
+        (6 tasks muted)
+	EOF
+    )
+
+    run --separate-stderr \
+        whatnext --config "$BATS_TEST_TMPDIR/.whatnext" projects
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [[ $status -eq 0 ]]
+}
+
+@test "mute patterns match from the dir root when overridden" {
+    export WHATNEXT_TODAY=2025-01-01
+    cp -r example/. "$BATS_TEST_TMPDIR"
+    cd "$BATS_TEST_TMPDIR"
+
+    # only matches if paths are relative to where whatnext is run
+    sed -e 's/^        //' > projects/.whatnext.mute <<-EOF
+        [[mute]]
+        until = 2099-12-31T23:59:59
+        pattern = "projects/harvest"
+	EOF
+
+    expected_output=$(sed -e 's/^        //' <<-EOF
+        obelisk.md:
+            # Project Obelisk / Discovery / OVERDUE 30y 2m
+            Mess with Jackson
+            - [<] watch archaeologists discover (needs time machine)
+
+        harvest.md:
+            # Project Harvest / HIGH
+            - [ ] order squash seeds
+            # Project Harvest / Spring planting / HIGH
+            - [ ] sow tomato seeds indoors
+            - [ ] direct sow carrots
+
+        harvest.md:
+            # Project Harvest / MEDIUM
+            - [ ] buy copper tape for slugs
+
+        curtain.md:
+            # Project Curtain / Final bow
+            - [ ] Take a bow
+        fountain.md:
+            - [ ] nigredo, the blackening or melanosis
+        harvest.md:
+            # Project Harvest
+            - [/] turn compost heap
+            - [ ] plan raised bed layout
+        obelisk.md:
+            # Project Obelisk
+            Something something star gate
+            - [/] carve runes into obelisk
+            - [ ] research into runic meaning
+            - [ ] bury obelisk in desert
+        tinsel.md:
+            # Project Tinsel
+            - [ ] send Christmas cards
+            # Project Tinsel / Christmas dinner
+            - [ ] book Christmas delivery
+            - [ ] prep the make-ahead gravy
+            - [ ] roast the potatoes
+            - [ ] prep sprouts
+	EOF
+    )
+
+    run --separate-stderr \
+        whatnext --dir projects
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [[ $status -eq 0 ]]
+}
