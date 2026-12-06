@@ -177,13 +177,3 @@ bats_require_minimum_version 1.5.0
     diff -u <(echo "$expected_output") <(echo "$output")
     [ $status -eq 0 ]
 }
-
-@test "deadline date stripped from output" {
-    WHATNEXT_TODAY=2025-01-01 \
-        run --separate-stderr \
-            whatnext \
-                example/projects/tinsel.md
-
-    [[ ! "$output" =~ @2025 ]]
-    [ $status -eq 0 ]
-}

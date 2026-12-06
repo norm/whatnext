@@ -44,3 +44,17 @@ Circular dependencies (where A depends on B and B depends on A) will
 cause an error showing the cycle. Referencing a nonexistent file will
 produce a warning.
 
+
+## From when?
+
+If tasks cannot even be started until a certain date, you can mark them
+as unavailable:
+
+    # Retirement @from 2054-01-01
+
+    - [ ] learn the bagpipes
+    - [ ] annoy the neighbours with the bagpipes
+
+Like `@after` it can apply to a single task, a section or the entire file.
+
+To ignore this when querying for tasks, use `whatnext --ignore-from`.

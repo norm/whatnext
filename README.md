@@ -23,7 +23,7 @@ Document your tasks using an expanded version of the original
 
 # Things for later
 
-- [ ] get NYE fireworks tickets @2025-12-31
+- [ ] get NYE fireworks tickets @due 2025-12-31
 - [ ] but in the end it doesn't even matter @after
 ```
 

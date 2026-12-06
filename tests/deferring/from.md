@@ -1,0 +1,2 @@
+- [ ] available now
+- [ ] write up the session notes @from 2025-03-01

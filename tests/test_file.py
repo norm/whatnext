@@ -18,8 +18,8 @@ class TestContentFiltering:
     def test_tasks(self):
         assert self.filtered_content("example/tasks.md") == dedent("""\
             # Get S Done
-            - [ ] **come up with better projects** @2025-11-01
-            - [ ] start third project @2026-01-05
+            - [ ] **come up with better projects** @due 2025-11-01
+            - [ ] start third project @due 2026-01-05
             - [ ] _question entire existence_
         """)
 
@@ -41,12 +41,12 @@ class TestContentFiltering:
             - [X] **secure desert burial site**
             - [ ] research into runic meaning
             - [/] carve runes into obelisk
-            - [ ] **bury obelisk in desert** @2026-01-05
+            - [ ] **bury obelisk in desert** @due 2026-01-05
             ## Discovery
             ~~~whatnext
             Mess with Jackson
             ~~~
-            - [<] watch archaeologists discover (needs time machine) @1994-10-28
+            - [<] watch archaeologists discover (needs time machine) @due 1994-10-28
         """)
 
     def test_curtain(self):
@@ -81,12 +81,14 @@ class TestContentFiltering:
     def test_tinsel(self):
         assert self.filtered_content("example/projects/tinsel.md") == dedent("""\
             # Project Tinsel
-            - [ ] send Christmas cards @2025-12-05
+            - [ ] send Christmas cards @due 2025-12-05
             ## Christmas dinner
-            - [ ] book Christmas delivery @2025-12-23/3w
-            - [ ] _prep the make-ahead gravy_ @2025-12-25/1d
-            - [ ] **roast the potatoes** @2025-12-25/0d
-            - [ ] prep sprouts @2025-12-25
+            - [ ] book Christmas delivery @due 2025-12-23/3w
+            - [ ] _prep the make-ahead gravy_ @due 2025-12-25/1d
+            - [ ] **roast the potatoes** @due 2025-12-25/0d
+            - [ ] prep sprouts @due 2025-12-25
+            ## Afterwards @from 2025-12-26
+            - [ ] write thank-you letters
         """)
 
     def test_tangerine(self):
@@ -118,8 +120,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_empty_task(self):
@@ -137,18 +140,19 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_empty_task_with_deadline(self):
         # regex looks for text before @, so this becomes literal text
         file = MarkdownFile(
-            source_string="- [ ] @2025-06-15",
+            source_string="- [ ] @due 2025-06-15",
             today=date(2025, 1, 1),
         )
         assert len(file.tasks) == 1
-        assert file.tasks[0].text == "@2025-06-15"
+        assert file.tasks[0].text == "@due 2025-06-15"
         assert file.tasks[0].due is None
 
     def test_empty_task_with_after(self):
@@ -159,7 +163,17 @@ class TestFileParsing:
         )
         assert len(file.tasks) == 1
         assert file.tasks[0].text == "@after other.md"
-        assert file.tasks[0].deferred is None
+        assert file.tasks[0].after is None
+
+    def test_empty_task_with_from(self):
+        # regex looks for text before @, so this becomes literal text
+        file = MarkdownFile(
+            source_string="- [ ] @from 2025-03-01",
+            today=date(2025, 1, 1),
+        )
+        assert len(file.tasks) == 1
+        assert file.tasks[0].text == "@from 2025-03-01"
+        assert file.tasks[0].from_ is None
 
     def test_text_without_space_after_marker(self):
         file = MarkdownFile(
@@ -191,8 +205,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_complete_task(self):
@@ -209,8 +224,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_cancelled_task(self):
@@ -227,8 +243,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_blocked_task(self):
@@ -245,8 +262,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_multiline_task(self):
@@ -274,8 +292,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_multiline_task_wrong_indent(self):
@@ -295,8 +314,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_normal_priority(self):
@@ -313,8 +333,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_medium_priority(self):
@@ -331,8 +352,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_high_priority(self):
@@ -349,8 +371,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_priority_from_header_and_precedence(self):
@@ -383,8 +406,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[1].as_dict() == {
             "heading": "# do these first",
@@ -395,8 +419,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 5,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[2].as_dict() == {
             "heading": "# do these first",
@@ -407,8 +432,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 6,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[3].as_dict() == {
             "heading": "# do these first / grouped, but still highest priority",
@@ -419,8 +445,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 10,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[4].as_dict() == {
             "heading": "# more tasks",
@@ -431,8 +458,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 14,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_high_task_under_medium_header(self):
@@ -453,8 +481,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 3,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_medium_task_under_high_header(self):
@@ -475,8 +504,9 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 3,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_medium_subsection_under_high_header(self):
@@ -499,15 +529,16 @@ class TestFileParsing:
             "imminent": None,
             "annotation": None,
             "line": 5,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_simple_deadline(self):
         file = MarkdownFile(
             source_string=dedent("""\
                 # version 0.5
-                - [ ] complete and release @2025-12-05
+                - [ ] complete and release @due 2025-12-05
             """),
             today=date(2025, 1, 1),
         )
@@ -520,8 +551,9 @@ class TestFileParsing:
             "imminent": date(2025, 11, 21),
             "annotation": None,
             "line": 2,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_deadline_outside_urgency_window_no_priority(self):
@@ -538,8 +570,9 @@ class TestFileParsing:
             "imminent": date(2025, 11, 21),
             "annotation": None,
             "line": 3,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[1].as_dict() == {
             "heading": "# Project Tinsel / Christmas dinner",
@@ -550,8 +583,9 @@ class TestFileParsing:
             "imminent": date(2025, 12, 2),
             "annotation": None,
             "line": 7,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[2].as_dict() == {
             "heading": "# Project Tinsel / Christmas dinner",
@@ -562,8 +596,9 @@ class TestFileParsing:
             "imminent": date(2025, 12, 24),
             "annotation": None,
             "line": 8,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[3].as_dict() == {
             "heading": "# Project Tinsel / Christmas dinner",
@@ -574,8 +609,9 @@ class TestFileParsing:
             "imminent": date(2025, 12, 25),
             "annotation": None,
             "line": 9,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[4].as_dict() == {
             "heading": "# Project Tinsel / Christmas dinner",
@@ -586,8 +622,9 @@ class TestFileParsing:
             "imminent": date(2025, 12, 11),
             "annotation": None,
             "line": 10,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_deadline_inside_urgency_gains_imminent_priority(self):
@@ -625,107 +662,280 @@ class TestFileParsing:
 
     def test_invalid_date_ignored(self):
         file = MarkdownFile(
-            source_string="- [ ] task with bad date @2025-13-45",
+            source_string="- [ ] task with bad date @due 2025-13-45",
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].as_dict() == {
             "heading": None,
             "state": State.OPEN,
-            "text": "task with bad date @2025-13-45",
+            "text": "task with bad date @due 2025-13-45",
             "priority": Priority.NORMAL,
             "due": None,
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_non_date_format_ignored(self):
         file = MarkdownFile(
-            source_string="- [ ] task with text @december-25",
+            source_string="- [ ] task with text @due december-25",
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].as_dict() == {
             "heading": None,
             "state": State.OPEN,
-            "text": "task with text @december-25",
+            "text": "task with text @due december-25",
             "priority": Priority.NORMAL,
             "due": None,
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_invalid_urgency_invalidates_deadline(self):
         file = MarkdownFile(
-            source_string="- [ ] promote Random Task @2025-12-15/3m",
+            source_string="- [ ] promote Random Task @due 2025-12-15/3m",
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].as_dict() == {
             "heading": None,
             "state": State.OPEN,
-            "text": "promote Random Task @2025-12-15/3m",
+            "text": "promote Random Task @due 2025-12-15/3m",
             "priority": Priority.NORMAL,
             "due": None,
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
-    def test_email_not_deadline(self):
+    def test_last_due_wins(self):
         file = MarkdownFile(
-            source_string="- [ ] email user@2025-12-15.com",
+            source_string="- [ ] file the report @due 2025-03-01 @due 2025-04-01",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "file the report @due 2025-03-01"
+        assert file.tasks[0].due == date(2025, 4, 1)
+
+    def test_due_followed_by_text_is_text(self):
+        file = MarkdownFile(
+            source_string="- [ ] the report @due 2025-03-20 was late",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "the report @due 2025-03-20 was late"
+        assert file.tasks[0].due is None
+
+    def test_bare_date_is_text(self):
+        file = MarkdownFile(
+            source_string="- [ ] this task is about Christmas @2025-12-15",
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].as_dict() == {
             "heading": None,
             "state": State.OPEN,
-            "text": "email user@2025-12-15.com",
+            "text": "this task is about Christmas @2025-12-15",
             "priority": Priority.NORMAL,
             "due": None,
             "imminent": None,
             "annotation": None,
             "line": 1,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_backticks_prevent_deadline_parsing(self):
         file = MarkdownFile(
-            source_string="- [ ] document `@2025-12-15` format",
+            source_string="- [ ] document `@due 2025-12-15` format",
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].text == "document `@2025-12-15` format"
+        assert file.tasks[0].text == "document `@due 2025-12-15` format"
         assert file.tasks[0].due is None
 
     def test_backslash_prevents_deadline_parsing(self):
         file = MarkdownFile(
-            source_string=r"- [ ] document \@2025-12-15 format",
+            source_string=r"- [ ] document \@due 2025-12-15 format",
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].text == r"document \@2025-12-15 format"
+        assert file.tasks[0].text == r"document \@due 2025-12-15 format"
         assert file.tasks[0].due is None
 
     def test_backticks_with_urgency_not_parsed(self):
         file = MarkdownFile(
-            source_string="- [ ] use `@2025-12-15/2w` syntax",
+            source_string="- [ ] use `@due 2025-12-15/2w` syntax",
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].text == "use `@2025-12-15/2w` syntax"
+        assert file.tasks[0].text == "use `@due 2025-12-15/2w` syntax"
         assert file.tasks[0].due is None
 
     def test_backslash_with_urgency_not_parsed(self):
         file = MarkdownFile(
-            source_string=r"- [ ] use \@2025-12-15/2w syntax",
+            source_string=r"- [ ] use \@due 2025-12-15/2w syntax",
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].text == r"use \@2025-12-15/2w syntax"
+        assert file.tasks[0].text == r"use \@due 2025-12-15/2w syntax"
         assert file.tasks[0].due is None
+
+    def test_header_with_due(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # Christmas dinner @due 2025-12-25
+
+                - [ ] prep sprouts
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].heading == "# Christmas dinner"
+        assert file.tasks[0].due == date(2025, 12, 25)
+        assert file.tasks[0].imminent == date(2025, 12, 11)
+
+    def test_header_with_due_and_urgency(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # Christmas dinner @due 2025-12-25/1d
+
+                - [ ] prep the make-ahead gravy
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+        assert file.tasks[0].imminent == date(2025, 12, 24)
+
+    def test_header_with_emphasis_and_due(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # **Christmas dinner** @due 2025-12-25
+
+                - [ ] prep sprouts
+            """),
+            today=date(2025, 12, 20),
+        )
+        assert file.tasks[0].heading == "# Christmas dinner"
+        assert file.tasks[0].due == date(2025, 12, 25)
+        assert file.tasks[0].priority == Priority.HIGH
+
+    def test_subsection_inherits_due(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # Christmas dinner @due 2025-12-25
+
+                ## Vegetables
+
+                - [ ] prep sprouts
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+
+    def test_new_section_resets_due(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # Christmas dinner @due 2025-12-25
+
+                - [ ] prep sprouts
+
+                # Someday
+
+                - [ ] learn to juggle
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+        assert file.tasks[1].due is None
+
+    def test_file_level_due(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @due 2025-12-25
+
+                - [ ] prep sprouts
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+
+    def test_file_level_due_anywhere_in_file(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # First section
+
+                - [ ] first task
+
+                @due 2025-12-25
+
+                # Second section
+
+                - [ ] second task
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+        assert file.tasks[1].due == date(2025, 12, 25)
+
+    def test_repeated_file_level_due_uses_first(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @due 2025-12-25
+                @due 2025-12-31
+
+                - [ ] prep sprouts
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+
+    def test_task_due_overrides_section(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # Christmas dinner @due 2025-12-25
+
+                - [ ] prep sprouts
+                - [ ] roast the potatoes @due 2025-12-25/0d
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].imminent == date(2025, 12, 11)
+        assert file.tasks[1].due == date(2025, 12, 25)
+        assert file.tasks[1].imminent == date(2025, 12, 25)
+
+    def test_section_due_overrides_file(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @due 2025-12-25
+
+                # Inherits file date
+
+                - [ ] inherits from file
+
+                # Overrides @due 2025-12-31
+
+                - [ ] inherits from section override
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+        assert file.tasks[1].due == date(2025, 12, 31)
+
+    def test_task_due_overrides_file(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @due 2025-12-25
+
+                - [ ] inherits file date
+                - [ ] overrides file date @due 2025-12-31
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].due == date(2025, 12, 25)
+        assert file.tasks[1].due == date(2025, 12, 31)
 
 
 class TestAnnotationParsing:
@@ -744,8 +954,9 @@ class TestAnnotationParsing:
             "imminent": None,
             "annotation": "Something something star gate",
             "line": 7,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[1].as_dict() == {
             "heading": "# Project Obelisk",
@@ -756,8 +967,9 @@ class TestAnnotationParsing:
             "imminent": None,
             "annotation": "Something something star gate",
             "line": 8,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[2].as_dict() == {
             "heading": "# Project Obelisk",
@@ -768,8 +980,9 @@ class TestAnnotationParsing:
             "imminent": None,
             "annotation": "Something something star gate",
             "line": 9,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[3].as_dict() == {
             "heading": "# Project Obelisk",
@@ -780,8 +993,9 @@ class TestAnnotationParsing:
             "imminent": date(2025, 12, 22),
             "annotation": "Something something star gate",
             "line": 10,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[4].as_dict() == {
             "heading": "# Project Obelisk / Discovery",
@@ -792,8 +1006,9 @@ class TestAnnotationParsing:
             "imminent": date(1994, 10, 14),
             "annotation": "Mess with Jackson",
             "line": 21,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_other_fenced_blocks_ignored(self):
@@ -827,8 +1042,9 @@ class TestAnnotationParsing:
             "imminent": None,
             "annotation": None,
             "line": 7,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[1].as_dict() == {
             "heading": "# Only 'whatnext' blocks",
@@ -839,8 +1055,9 @@ class TestAnnotationParsing:
             "imminent": None,
             "annotation": None,
             "line": 15,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
 
     def test_multiple_annotations_combine(self):
@@ -876,8 +1093,9 @@ class TestAnnotationParsing:
             "imminent": None,
             "annotation": "notes notes notes more notes what are this?",
             "line": 11,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
         assert file.tasks[1].as_dict() == {
             "heading": "# Shattered thoughts",
@@ -888,9 +1106,103 @@ class TestAnnotationParsing:
             "imminent": None,
             "annotation": "notes notes notes more notes what are this?",
             "line": 17,
-            "deferred": None,
+            "after": None,
             "phase": None,
+            "from_": None,
         }
+
+    def test_directives_inside_annotation_are_text(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # Tasks
+
+                ```whatnext
+                @queue
+                @notnext
+                @stop
+                @include included.md
+                @after
+                @from 2025-03-01
+                @due 2025-12-25
+                ```
+
+                - [ ] first task
+                - [ ] second task
+            """),
+            path="tests/including/probe.md",
+            today=date(2025, 1, 1),
+        )
+        assert file.queue is False
+        assert file.notnext is False
+        assert [task.text for task in file.tasks] == [
+            "first task",
+            "second task",
+        ]
+        assert file.tasks[0].after is None
+        assert file.tasks[0].from_ is None
+        assert file.tasks[0].due is None
+        assert file.tasks[0].annotation == (
+            "@queue @notnext @stop @include included.md "
+            "@after @from 2025-03-01 @due 2025-12-25"
+        )
+
+    def test_directives_inside_quotes_and_code_ignored(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # Tasks
+
+                ```
+                @queue
+                @notnext
+                @stop
+                @include included.md
+                @after
+                @from 2025-03-01
+                @due 2025-12-25
+                ```
+
+                ```python
+                @queue
+                @notnext
+                @stop
+                @include included.md
+                @after
+                @from 2025-03-01
+                @due 2025-12-25
+                ```
+
+                > @queue
+                > @notnext
+                > @stop
+                > @include included.md
+                > @after
+                > @from 2025-03-01
+                > @due 2025-12-25
+
+                    @queue
+                    @notnext
+                    @stop
+                    @include included.md
+                    @after
+                    @from 2025-03-01
+                    @due 2025-12-25
+
+                - [ ] first task
+                - [ ] second task
+            """),
+            path="tests/including/probe.md",
+            today=date(2025, 1, 1),
+        )
+        assert file.queue is False
+        assert file.notnext is False
+        assert [task.text for task in file.tasks] == [
+            "first task",
+            "second task",
+        ]
+        assert file.tasks[0].after is None
+        assert file.tasks[0].from_ is None
+        assert file.tasks[0].due is None
+        assert file.tasks[0].annotation is None
 
 
 class TestNotnextParsing:
@@ -1082,6 +1394,246 @@ class TestStopParsing:
         ]
 
 
+class TestFromParsing:
+    def test_task_without_from(self):
+        file = MarkdownFile(
+            source_string="- [ ] normal task",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "normal task"
+        assert file.tasks[0].from_ is None
+
+    def test_task_with_from(self):
+        file = MarkdownFile(
+            source_string="- [ ] write up the session notes @from 2025-03-01",
+            today=date(2025, 1, 1),
+        )
+        assert len(file.tasks) == 1
+        assert file.tasks[0].text == "write up the session notes"
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+
+    def test_invalid_date_is_text(self):
+        file = MarkdownFile(
+            source_string="- [ ] task with bad date @from 2025-13-45",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "task with bad date @from 2025-13-45"
+        assert file.tasks[0].from_ is None
+
+    def test_non_date_is_text(self):
+        file = MarkdownFile(
+            source_string="- [ ] task with text @from march",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "task with text @from march"
+        assert file.tasks[0].from_ is None
+
+    def test_missing_date_is_text(self):
+        file = MarkdownFile(
+            source_string="- [ ] task without date @from",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "task without date @from"
+        assert file.tasks[0].from_ is None
+
+    def test_last_from_wins(self):
+        file = MarkdownFile(
+            source_string="- [ ] book the venue @from 2025-03-01 @from 2025-04-01",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "book the venue @from 2025-03-01"
+        assert file.tasks[0].from_ == date(2025, 4, 1)
+
+    def test_line_order_due_then_from(self):
+        file = MarkdownFile(
+            source_string="- [ ] file the report @due 2025-03-20 @from 2025-03-01",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "file the report"
+        assert file.tasks[0].due == date(2025, 3, 20)
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+
+    def test_line_order_from_then_due(self):
+        file = MarkdownFile(
+            source_string="- [ ] file the report @from 2025-03-01 @due 2025-03-20",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "file the report"
+        assert file.tasks[0].due == date(2025, 3, 20)
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+
+    def test_from_followed_by_text_is_text(self):
+        file = MarkdownFile(
+            source_string="- [ ] move the deadline @from 2025-03-01 onwards",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "move the deadline @from 2025-03-01 onwards"
+        assert file.tasks[0].from_ is None
+
+    def test_from_must_start_a_word(self):
+        file = MarkdownFile(
+            source_string="- [ ] email user@from 2025-03-01",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "email user@from 2025-03-01"
+        assert file.tasks[0].from_ is None
+
+    def test_escaped_from_in_backticks(self):
+        file = MarkdownFile(
+            source_string="- [ ] document `@from 2025-03-01` usage",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "document `@from 2025-03-01` usage"
+        assert file.tasks[0].from_ is None
+
+    def test_escaped_from_with_backslash(self):
+        file = MarkdownFile(
+            source_string=r"- [ ] document \@from 2025-03-01 usage",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == r"document \@from 2025-03-01 usage"
+        assert file.tasks[0].from_ is None
+
+    def test_header_with_from(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # After the session @from 2025-03-01
+
+                - [ ] write up the session notes
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].heading == "# After the session"
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+
+    def test_header_with_emphasis_and_from(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # **After the session** @from 2025-03-01
+
+                - [ ] write up the session notes
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].heading == "# After the session"
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+        assert file.tasks[0].priority == Priority.HIGH
+
+    def test_subsection_inherits_from(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # After the session @from 2025-03-01
+
+                ## Notes
+
+                - [ ] write up the session notes
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+
+    def test_new_section_resets_from(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # After the session @from 2025-03-01
+
+                - [ ] write up the session notes
+
+                # Now
+
+                - [ ] prepare the slides
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+        assert file.tasks[1].from_ is None
+
+    def test_file_level_from(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @from 2025-03-01
+
+                - [ ] write up the session notes
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+
+    def test_file_level_from_anywhere_in_file(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # First section
+
+                - [ ] first task
+
+                @from 2025-03-01
+
+                # Second section
+
+                - [ ] second task
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+        assert file.tasks[1].from_ == date(2025, 3, 1)
+
+    def test_repeated_file_level_from_uses_first(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @from 2025-03-01
+                @from 2025-04-01
+
+                - [ ] write up the session notes
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+
+    def test_task_overrides_section(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                # After the session @from 2025-03-01
+
+                - [ ] inherits section date
+                - [ ] overrides with own date @from 2025-04-01
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+        assert file.tasks[1].from_ == date(2025, 4, 1)
+
+    def test_section_overrides_file(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @from 2025-03-01
+
+                # Inherits file date
+
+                - [ ] inherits from file
+
+                # Overrides @from 2025-04-01
+
+                - [ ] inherits from section override
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+        assert file.tasks[1].from_ == date(2025, 4, 1)
+
+    def test_task_overrides_file(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @from 2025-03-01
+
+                - [ ] inherits file date
+                - [ ] overrides file date @from 2025-04-01
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].from_ == date(2025, 3, 1)
+        assert file.tasks[1].from_ == date(2025, 4, 1)
+
+
 class TestIncludeParsing:
     def test_included_tasks_substituted_at_directive(self):
         file = MarkdownFile(
@@ -1175,7 +1727,7 @@ class TestIncludeParsing:
             "parent task",
             "child task",
         ]
-        assert [task.deferred for task in file.tasks] == [None, None]
+        assert [task.after for task in file.tasks] == [None, None]
 
     def test_included_file_after_with_dependency_does_not_defer_parent(self):
         file = MarkdownFile(
@@ -1190,7 +1742,7 @@ class TestIncludeParsing:
             "parent task",
             "child task",
         ]
-        assert [task.deferred for task in file.tasks] == [None, None]
+        assert [task.after for task in file.tasks] == [None, None]
 
     def test_included_task_after_is_preserved(self):
         file = MarkdownFile(
@@ -1205,7 +1757,7 @@ class TestIncludeParsing:
             "parent task",
             "deferred child",
         ]
-        assert file.tasks[1].deferred == ["tests/including/sibling.md"]
+        assert file.tasks[1].after == ["tests/including/sibling.md"]
 
     def test_included_phase_is_preserved(self):
         file = MarkdownFile(
@@ -1218,6 +1770,51 @@ class TestIncludeParsing:
         )
         assert file.total_phases == 1
         assert [task.phase for task in file.tasks] == [None, 1]
+
+    def test_included_file_from_does_not_apply_to_parent(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [ ] parent task
+                @include file-from.md
+            """),
+            path="tests/including/probe.md",
+            today=date(2025, 1, 1),
+        )
+        assert [task.text for task in file.tasks] == [
+            "parent task",
+            "child task",
+        ]
+        assert [task.from_ for task in file.tasks] == [None, None]
+
+    def test_included_task_from_is_preserved(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [ ] parent task
+                @include from.md
+            """),
+            path="tests/including/probe.md",
+            today=date(2025, 1, 1),
+        )
+        assert [task.text for task in file.tasks] == [
+            "parent task",
+            "later child",
+        ]
+        assert [task.from_ for task in file.tasks] == [None, date(2025, 3, 1)]
+
+    def test_included_file_due_does_not_apply_to_parent(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [ ] parent task
+                @include file-due.md
+            """),
+            path="tests/including/probe.md",
+            today=date(2025, 1, 1),
+        )
+        assert [task.text for task in file.tasks] == [
+            "parent task",
+            "child task",
+        ]
+        assert [task.due for task in file.tasks] == [None, None]
 
     def test_included_stop_does_not_apply_to_parent(self):
         file = MarkdownFile(
@@ -1234,6 +1831,43 @@ class TestIncludeParsing:
             "child before stop",
             "parent task after include",
         ]
+
+    def test_included_unclosed_fence_does_not_apply_to_parent(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [ ] parent task
+                @include unclosed-fence.md
+                - [ ] parent task after include
+            """),
+            path="tests/including/probe.md",
+            today=date(2025, 1, 1),
+        )
+        assert [task.text for task in file.tasks] == [
+            "parent task",
+            "child task",
+            "parent task after include",
+        ]
+
+    def test_included_fences_behave_as_in_any_file(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [ ] parent task
+                @include fenced.md
+            """),
+            path="tests/including/probe.md",
+            today=date(2025, 1, 1),
+        )
+        assert file.queue is False
+        assert file.notnext is False
+        assert [task.text for task in file.tasks] == [
+            "parent task",
+            "child task",
+        ]
+        assert file.tasks[0].annotation is None
+        assert file.tasks[1].annotation == "a note about the child"
+        assert file.tasks[1].after is None
+        assert file.tasks[1].from_ is None
+        assert file.tasks[1].due is None
 
     def test_diamond_include_present_file_included_once(self):
         file = MarkdownFile(

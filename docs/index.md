@@ -54,7 +54,8 @@ If there is a useful prompt to include in `whatnext` output, task files
 and sections can have [annotations included](annotations.md).
 
 If a task has a dependency on other tasks, such that it cannot be done in any
-order, you can [defer tasks](deferring.md) until all/some other tasks are complete.
+order, you can [defer tasks](deferring.md) until all/some other tasks are
+complete, or until a certain date.
 
 For sequential work where only one task or small group of tasks can be done at
 a time, you can [limit output](sequential.md) within the file.

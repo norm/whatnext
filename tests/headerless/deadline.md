@@ -1,1 +1,1 @@
-- [ ] an overdue task without heading @2020-01-01
+- [ ] an overdue task without heading @due 2020-01-01

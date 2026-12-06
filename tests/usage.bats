@@ -8,9 +8,10 @@ bats_require_minimum_version 1.5.0
     expected_output=$(sed -e 's/^        //' <<"        EOF"
         Usage: whatnext [-h] [--help] [--version] [--guide] [--dir DIR] [-s] [-e]
                         [--relative] [-a] [--ignore-after] [--ignore-queue]
-                        [--ignore-phase] [--ignore-all] [--ignore-mute] [--mute TIME]
-                        [--config CONFIG] [--ignore PATTERN] [-q] [-o] [-p] [-b] [-d]
-                        [-c] [--priority LEVEL] [--color | --no-color]
+                        [--ignore-phase] [--ignore-from] [--ignore-all]
+                        [--ignore-mute] [--mute TIME] [--config CONFIG]
+                        [--ignore PATTERN] [-q] [-o] [-p] [-b] [-d] [-c]
+                        [--priority LEVEL] [--color | --no-color]
                         [match ...]
         EOF
     )
@@ -26,9 +27,10 @@ bats_require_minimum_version 1.5.0
     expected_output=$(sed -e 's/^        //' <<"        EOF"
         Usage: whatnext [-h] [--help] [--version] [--guide] [--dir DIR] [-s] [-e]
                         [--relative] [-a] [--ignore-after] [--ignore-queue]
-                        [--ignore-phase] [--ignore-all] [--ignore-mute] [--mute TIME]
-                        [--config CONFIG] [--ignore PATTERN] [-q] [-o] [-p] [-b] [-d]
-                        [-c] [--priority LEVEL] [--color | --no-color]
+                        [--ignore-phase] [--ignore-from] [--ignore-all]
+                        [--ignore-mute] [--mute TIME] [--config CONFIG]
+                        [--ignore PATTERN] [-q] [-o] [-p] [-b] [-d] [-c]
+                        [--priority LEVEL] [--color | --no-color]
                         [match ...]
 
         List tasks found in Markdown files
@@ -56,7 +58,8 @@ bats_require_minimum_version 1.5.0
           --ignore-after       Ignore @after constraints
           --ignore-queue       Ignore @queue constraints
           --ignore-phase       Ignore @phase constraints
-          --ignore-all         Ignore all deferral constraints (@after, @phase,
+          --ignore-from        Ignore @from constraints
+          --ignore-all         Ignore all deferral constraints (@after, @from, @phase,
                                @queue)
           --ignore-mute        Ignore mute settings
           --mute TIME          Mute matching tasks for period (e.g. --mute 1d foo bar)

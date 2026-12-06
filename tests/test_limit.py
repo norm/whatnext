@@ -27,8 +27,9 @@ class TestLimit:
                 "imminent": date(1994, 10, 14),
                 "annotation": "Mess with Jackson",
                 "line": 21,
-                "deferred": None,
+                "after": None,
                 "phase": None,
+                "from_": None,
             },
         ]
 
@@ -48,8 +49,9 @@ class TestLimit:
                 "imminent": date(1994, 10, 14),
                 "annotation": "Mess with Jackson",
                 "line": 21,
-                "deferred": None,
+                "after": None,
                 "phase": None,
+                "from_": None,
             },
             {
                 "heading": "# Project Obelisk",
@@ -60,8 +62,9 @@ class TestLimit:
                 "imminent": date(2025, 12, 22),
                 "annotation": "Something something star gate",
                 "line": 10,
-                "deferred": None,
+                "after": None,
                 "phase": None,
+                "from_": None,
             },
             {
                 "heading": "# Project Obelisk",
@@ -72,8 +75,9 @@ class TestLimit:
                 "imminent": None,
                 "annotation": "Something something star gate",
                 "line": 9,
-                "deferred": None,
+                "after": None,
                 "phase": None,
+                "from_": None,
             },
         ]
 

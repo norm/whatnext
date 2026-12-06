@@ -6,6 +6,7 @@ import pytest
 from whatnext.models import MarkdownFile, Priority, State
 from whatnext.whatnext import (
     filter_deferred,
+    filter_from,
     filter_phases,
     filter_queue,
     check_dependencies,
@@ -20,7 +21,7 @@ class TestAfterParsingOnTasks:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "normal task"
-        assert file.tasks[0].deferred is None
+        assert file.tasks[0].after is None
 
     def test_task_with_bare_after(self):
         file = MarkdownFile(
@@ -29,7 +30,7 @@ class TestAfterParsingOnTasks:
         )
         assert len(file.tasks) == 1
         assert file.tasks[0].text == "rewrite everything in Rust"
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_task_with_after_single_file(self):
         file = MarkdownFile(
@@ -37,7 +38,7 @@ class TestAfterParsingOnTasks:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "design the booster"
-        assert file.tasks[0].deferred == ["stage_one.md"]
+        assert file.tasks[0].after == ["stage_one.md"]
 
     def test_after_resolved_relative_to_file_path(self):
         file = MarkdownFile(
@@ -45,7 +46,7 @@ class TestAfterParsingOnTasks:
             path="dir/subdir/file.md",
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == ["dir/subdir/sibling.md"]
+        assert file.tasks[0].after == ["dir/subdir/sibling.md"]
 
     def test_after_tilde_expands_to_home(self):
         import os
@@ -54,7 +55,7 @@ class TestAfterParsingOnTasks:
             today=date(2025, 1, 1),
         )
         expected = os.path.expanduser("~/tasks.md")
-        assert file.tasks[0].deferred == [expected]
+        assert file.tasks[0].after == [expected]
 
     def test_task_with_after_multiple_files(self):
         file = MarkdownFile(
@@ -62,25 +63,33 @@ class TestAfterParsingOnTasks:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "design the booster"
-        assert file.tasks[0].deferred == ["stage_one.md", "stage_two.md"]
+        assert file.tasks[0].after == ["stage_one.md", "stage_two.md"]
 
     def test_after_with_deadline(self):
         file = MarkdownFile(
-            source_string="- [ ] task with both @2025-12-25 @after",
+            source_string="- [ ] task with both @due 2025-12-25 @after",
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "task with both"
         assert file.tasks[0].due == date(2025, 12, 25)
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_after_consumes_remaining_text(self):
         file = MarkdownFile(
-            source_string="- [ ] task reversed @after @2025-12-25",
+            source_string="- [ ] task reversed @after @due 2025-12-25",
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "task reversed"
         assert file.tasks[0].due is None
-        assert file.tasks[0].deferred == ["@2025-12-25"]
+        assert file.tasks[0].after == ["@due", "2025-12-25"]
+
+    def test_after_must_start_a_word(self):
+        file = MarkdownFile(
+            source_string="- [ ] ping alerts@after 5pm",
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].text == "ping alerts@after 5pm"
+        assert file.tasks[0].after is None
 
 
 class TestAfterEscapedOnTasks:
@@ -90,7 +99,7 @@ class TestAfterEscapedOnTasks:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "document `@after` usage"
-        assert file.tasks[0].deferred is None
+        assert file.tasks[0].after is None
 
     def test_backslash_prevents_after_parsing(self):
         file = MarkdownFile(
@@ -98,7 +107,7 @@ class TestAfterEscapedOnTasks:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == r"document \@after usage"
-        assert file.tasks[0].deferred is None
+        assert file.tasks[0].after is None
 
     def test_backticks_with_files_not_parsed(self):
         file = MarkdownFile(
@@ -106,7 +115,7 @@ class TestAfterEscapedOnTasks:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "use `@after file.md` syntax"
-        assert file.tasks[0].deferred is None
+        assert file.tasks[0].after is None
 
     def test_backslash_with_files_not_parsed(self):
         file = MarkdownFile(
@@ -114,7 +123,7 @@ class TestAfterEscapedOnTasks:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == r"use \@after file.md syntax"
-        assert file.tasks[0].deferred is None
+        assert file.tasks[0].after is None
 
 
 class TestAfterParsingOnHeaders:
@@ -128,7 +137,7 @@ class TestAfterParsingOnHeaders:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "rewrite everything in Rust"
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_header_with_after_single_file(self):
         file = MarkdownFile(
@@ -140,7 +149,7 @@ class TestAfterParsingOnHeaders:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].text == "design the booster separation"
-        assert file.tasks[0].deferred == ["stage_one.md"]
+        assert file.tasks[0].after == ["stage_one.md"]
 
     def test_header_with_after_multiple_files(self):
         file = MarkdownFile(
@@ -151,7 +160,7 @@ class TestAfterParsingOnHeaders:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == ["stage_one.md", "stage_two.md"]
+        assert file.tasks[0].after == ["stage_one.md", "stage_two.md"]
 
     def test_subsection_inherits_after(self):
         file = MarkdownFile(
@@ -164,7 +173,7 @@ class TestAfterParsingOnHeaders:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_new_section_resets_after(self):
         file = MarkdownFile(
@@ -179,8 +188,8 @@ class TestAfterParsingOnHeaders:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == []
-        assert file.tasks[1].deferred is None
+        assert file.tasks[0].after == []
+        assert file.tasks[1].after is None
 
 
 class TestAfterParsingFileLevel:
@@ -193,7 +202,7 @@ class TestAfterParsingFileLevel:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_file_level_after_with_files(self):
         file = MarkdownFile(
@@ -206,7 +215,7 @@ class TestAfterParsingFileLevel:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == ["prerequisites.md"]
+        assert file.tasks[0].after == ["prerequisites.md"]
 
     def test_file_level_after_anywhere_in_file(self):
         file = MarkdownFile(
@@ -219,7 +228,7 @@ class TestAfterParsingFileLevel:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_file_level_after_in_middle(self):
         file = MarkdownFile(
@@ -236,8 +245,20 @@ class TestAfterParsingFileLevel:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == []
-        assert file.tasks[1].deferred == []
+        assert file.tasks[0].after == []
+        assert file.tasks[1].after == []
+
+    def test_file_level_after_lines_combine(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                @after stage_one.md
+                @after stage_two.md
+
+                - [ ] depends on both stages
+            """),
+            today=date(2025, 1, 1),
+        )
+        assert file.tasks[0].after == ["stage_one.md", "stage_two.md"]
 
 
 class TestAfterOverrides:
@@ -252,9 +273,9 @@ class TestAfterOverrides:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == ["stage_one.md"]
-        assert file.tasks[1].deferred == ["stage_two.md"]
-        assert file.tasks[2].deferred == []
+        assert file.tasks[0].after == ["stage_one.md"]
+        assert file.tasks[1].after == ["stage_two.md"]
+        assert file.tasks[2].after == []
 
     def test_section_overrides_file(self):
         file = MarkdownFile(
@@ -275,9 +296,9 @@ class TestAfterOverrides:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == ["stage_one.md"]
-        assert file.tasks[1].deferred == ["stage_two.md"]
-        assert file.tasks[2].deferred == []
+        assert file.tasks[0].after == ["stage_one.md"]
+        assert file.tasks[1].after == ["stage_two.md"]
+        assert file.tasks[2].after == []
 
     def test_task_overrides_file_level(self):
         file = MarkdownFile(
@@ -291,8 +312,8 @@ class TestAfterOverrides:
             """),
             today=date(2025, 1, 1),
         )
-        assert file.tasks[0].deferred == ["prerequisites.md"]
-        assert file.tasks[1].deferred == ["other.md"]
+        assert file.tasks[0].after == ["prerequisites.md"]
+        assert file.tasks[1].after == ["other.md"]
 
 
 class TestAfterPreservesOtherAttributes:
@@ -302,7 +323,7 @@ class TestAfterPreservesOtherAttributes:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].priority == Priority.HIGH
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_deferred_task_keeps_state(self):
         file = MarkdownFile(
@@ -310,7 +331,7 @@ class TestAfterPreservesOtherAttributes:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].state == State.IN_PROGRESS
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
     def test_completed_task_can_be_deferred(self):
         file = MarkdownFile(
@@ -318,7 +339,7 @@ class TestAfterPreservesOtherAttributes:
             today=date(2025, 1, 1),
         )
         assert file.tasks[0].state == State.COMPLETE
-        assert file.tasks[0].deferred == []
+        assert file.tasks[0].after == []
 
 
 class TestFilterDeferredBasic:
@@ -552,6 +573,104 @@ class TestFilterDeferredWithFileDependencies:
         ]
         result = filter_deferred(data, ignore_patterns=())
         assert len(result[2][1]) == 1
+
+
+class TestFilterFrom:
+    def test_task_without_from_shown(self):
+        file = MarkdownFile(
+            source_string="- [ ] normal task",
+            today=date(2025, 1, 1),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 1
+        assert result[0][1][0].text == "normal task"
+
+    def test_hidden_before_date(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [ ] available now
+                - [ ] write up the session notes @from 2025-03-01
+            """),
+            today=date(2025, 2, 28),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 1
+        assert result[0][1][0].text == "available now"
+
+    def test_shown_on_date(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [ ] available now
+                - [ ] write up the session notes @from 2025-03-01
+            """),
+            today=date(2025, 3, 1),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 2
+        assert result[0][1][1].text == "write up the session notes"
+
+    def test_from_does_not_hide_finished_tasks(self):
+        file = MarkdownFile(
+            source_string=dedent("""\
+                - [X] booked the venue early @from 2025-03-01
+                - [#] cancelled the caterer @from 2025-03-01
+            """),
+            today=date(2025, 2, 28),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 2
+
+    def test_hidden_even_when_overdue(self):
+        file = MarkdownFile(
+            source_string="- [ ] file the report @due 2025-02-01 @from 2025-03-01",
+            today=date(2025, 2, 15),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 0
+
+    def test_shown_overdue_on_date(self):
+        file = MarkdownFile(
+            source_string="- [ ] file the report @due 2025-02-01 @from 2025-03-01",
+            today=date(2025, 3, 1),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 1
+        assert result[0][1][0].priority == Priority.OVERDUE
+
+    def test_hidden_inside_imminent_window(self):
+        file = MarkdownFile(
+            source_string="- [ ] file the report @due 2025-03-10 @from 2025-03-01",
+            today=date(2025, 2, 25),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 0
+
+    def test_shown_imminent_on_date(self):
+        file = MarkdownFile(
+            source_string="- [ ] file the report @due 2025-03-10 @from 2025-03-01",
+            today=date(2025, 3, 1),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 1
+        assert result[0][1][0].priority == Priority.IMMINENT
+
+    def test_shown_imminent_when_dates_equal(self):
+        file = MarkdownFile(
+            source_string="- [ ] file the report @due 2025-03-01 @from 2025-03-01",
+            today=date(2025, 3, 1),
+        )
+        data = [(file, file.tasks)]
+        result = filter_from(data)
+        assert len(result[0][1]) == 1
+        assert result[0][1][0].priority == Priority.IMMINENT
 
 
 class TestCheckDependencies:

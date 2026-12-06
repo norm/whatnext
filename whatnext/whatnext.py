@@ -13,7 +13,7 @@ import toml
 
 from termcolor import colored
 
-from whatnext.models import MarkdownFile, Priority, State
+from whatnext.models import DirectiveError, MarkdownFile, Priority, State
 from whatnext.summary import format_summary
 
 STATE_COLOURS = {
@@ -70,16 +70,16 @@ def check_dependencies(files, ignore_patterns, quiet):
     for file in files:
         deps = set()
         for task in file.tasks:
-            if task.deferred:
-                deps.update(task.deferred)
+            if task.after:
+                deps.update(task.after)
         dependencies[os.path.normpath(file.path)] = deps
 
     warned = set()
     for file in files:
         for task in file.tasks:
-            if not task.deferred:
+            if not task.after:
                 continue
-            for dep in task.deferred:
+            for dep in task.after:
                 if dep in file_by_path or quiet:
                     continue
                 if os.path.exists(dep):
@@ -135,7 +135,7 @@ def filter_deferred(data, ignore_patterns):
     for file, tasks in data:
         for task in file.tasks:
             # skip bare @after tasks - they're also waiting for "last"
-            if task.deferred is not None and len(task.deferred) == 0:
+            if task.after is not None and len(task.after) == 0:
                 continue
             if task.state not in COMPLETE_STATES:
                 all_other_complete = False
@@ -164,17 +164,30 @@ def filter_deferred(data, ignore_patterns):
         return all(task.state in COMPLETE_STATES for task in file.tasks)
 
     def should_show_task(task):
-        if task.deferred is None:
+        if task.after is None:
             return True
-        if len(task.deferred) == 0:
+        if len(task.after) == 0:
             return all_other_complete
-        return all(is_file_complete(dep) for dep in task.deferred)
+        return all(is_file_complete(dep) for dep in task.after)
 
     result = []
     for file, tasks in data:
         filtered_tasks = [task for task in tasks if should_show_task(task)]
         result.append((file, filtered_tasks))
 
+    return result
+
+
+def filter_from(data):
+    result = []
+    for file, tasks in data:
+        filtered = [
+            t for t in tasks
+                if t.from_ is None
+                or t.from_ <= file.today
+                or t.state in COMPLETE_STATES
+        ]
+        result.append((file, filtered))
     return result
 
 
@@ -538,6 +551,14 @@ class GuideAction(argparse.Action):
 
 
 def main():
+    try:
+        run()
+    except (CircularDependencyError, DirectiveError) as error:
+        print(f"ERROR: {error}", file=sys.stderr, flush=True)
+        sys.exit(1)
+
+
+def run():
     parser = argparse.ArgumentParser(
         description="List tasks found in Markdown files",
         epilog="Use --guide for Markdown formatting help.",
@@ -606,9 +627,14 @@ def main():
         help="Ignore @phase constraints",
     )
     parser.add_argument(
+        "--ignore-from",
+        action="store_true",
+        help="Ignore @from constraints",
+    )
+    parser.add_argument(
         "--ignore-all",
         action="store_true",
-        help="Ignore all deferral constraints (@after, @phase, @queue)",
+        help="Ignore all deferral constraints (@after, @from, @phase, @queue)",
     )
     parser.add_argument(
         "--ignore-mute",
@@ -743,15 +769,9 @@ def main():
     else:
         today = date.today()
     task_files = find_markdown_files(paths, today, ignore_patterns, quiet)
-
     if not task_files:
         return
-
-    try:
-        check_dependencies(task_files, ignore_patterns, quiet)
-    except CircularDependencyError as error:
-        print(f"ERROR: {error}", file=sys.stderr, flush=True)
-        sys.exit(1)
+    check_dependencies(task_files, ignore_patterns, quiet)
 
     states = set()
     if args.open:
@@ -796,6 +816,9 @@ def main():
 
     if not args.all and not args.ignore_after and not args.ignore_all:
         filtered_data = filter_deferred(filtered_data, ignore_patterns)
+
+    if not args.all and not args.ignore_from and not args.ignore_all:
+        filtered_data = filter_from(filtered_data)
 
     if not args.all and not args.ignore_phase and not args.ignore_all:
         filtered_data = filter_phases(filtered_data)

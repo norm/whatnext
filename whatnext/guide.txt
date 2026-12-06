@@ -27,11 +27,12 @@ prioritisation to every task under that header.
     # **High importance tasks**
     - [ ] automatically high priority
 
-To give a task a deadline, put @YYYY-MM-DD (or @YYYY-MM-DD/3d) at the end.
-Tasks become "imminent" when the date is near (two weeks by default, or
-specified with the /modifier which can use d=days or w=weeks), which raises
+To give a task a deadline, put @due YYYY-MM-DD (or @due YYYY-MM-DD/3d) at
+the end. Tasks become "imminent" when the date is near (two weeks by default,
+or specified with the /modifier which can use d=days or w=weeks), which raises
 the priority above normal but below medium and high. Overdue tasks have the
-highest prioritisation.
+highest prioritisation. Put it on a header, or a line by itself, to apply to
+every task under it.
 
 Add @after to files, sections, or individual tasks to hide tasks inside until
 all other tasks are complete, or include optional filename(s) to wait for a
@@ -43,12 +44,17 @@ subset. Prioritisation does not stop the task being ignored.
     # Later @after
     - [ ] **do this last**
 
-To write about @after or deadlines without them being parsed, use backticks
+Add @from YYYY-MM-DD to files, sections, or individual tasks to hide them
+until that day.
+
+    # Retirement @from 2054-01-01
+    - [ ] learn the bagpipes
+
+To write about @after, @from or @due without them being parsed, use backticks
 (`@after`) or a backslash (\@after).
 
-For sequential work where each individual task in the file can only be done
-after the previous tasks are complete, add @queue and output is limited to the
-next available most important task.
+For work done one task at a time, add @queue and output is limited to the
+most important available task.
 
     @queue
     - [ ] backup production database

@@ -206,6 +206,9 @@ To show a random selection of tasks rather than by priority, use `5r`.
         Something something star gate
         - [/] carve runes into obelisk
         - [ ] research into runic meaning
+    projects/tinsel.md:
+        # Project Tinsel / Afterwards
+        - [ ] write thank-you letters
 
     projects/harvest.md:
         # Project Harvest / Hardening off / FINISHED
@@ -230,7 +233,10 @@ To show a random selection of tasks rather than by priority, use `5r`.
 
 -   `--ignore-phase` — ignore `@phase` constraints.
 
--   `--ignore-all` — ignore all deferral constraints (`@after`, `@phase`, `@queue`).
+-   `--ignore-from` — ignore `@from` constraints.
+
+-   `--ignore-all` — ignore all deferral constraints (`@after`, `@from`,
+    `@phase`, `@queue`).
 
 -   `--ignore-mute` — ignore mute settings.
 
@@ -263,7 +269,7 @@ To show a random selection of tasks rather than by priority, use `5r`.
     ▚▚▚▚▚▚▚▚▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░                  1 1  2  projects/obelisk.md
     ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░          0 0  5  projects/tinsel.md
                                                       ──────
-    ▚▚▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  1 2 20  23, of 33 total
+    ▚▚▓▓▓▓░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  1 2 20  23, of 34 total
 
     ▚ Blocked  ▓ Partial  ░ Open
     ```
@@ -282,10 +288,10 @@ To show a random selection of tasks rather than by priority, use `5r`.
     ░░░░░░░░░░░░░░░░░                   0 0 0 0  4  projects/fountain.md
     ▚▚▚▚████▒▒▒▒▒░░░░░░░░░░░░░░░░░░░░░  1 1 0 1  5  projects/harvest.md
     ████▓▓▓▓▒▒▒▒▒░░░░░░░░               0 1 1 1  2  projects/obelisk.md
-    ░░░░░░░░░░░░░░░░░░░░░               0 0 0 0  5  projects/tinsel.md
+    ░░░░░░░░░░░░░░░░░░░░░░░░░░          0 0 0 0  6  projects/tinsel.md
     ▚▚▚▚█████████████                   1 3 0 0  0  archived/projects/tangerine.md
                                         ──────────
-    ▚▚█████▓▒▒░░░░░░░░░░░░░░░░░░░░░░░░  2 5 1 2 23  33, of 33 total
+    ▚▚█████▓▒▒░░░░░░░░░░░░░░░░░░░░░░░░  2 5 1 2 24  34, of 34 total
 
     ▚ Cancelled  █ Done  ▓ Blocked  ▒ Partial  ░ Open
     ```
@@ -313,7 +319,7 @@ To show a random selection of tasks rather than by priority, use `5r`.
     █████░░░░░░░░░░░░░░░░░░░░                 1  4  projects/tinsel.md
     ░░░░░░░░░░░░░░░░░░░░                      0  4  archived/projects/tangerine.md
                                               ────
-    ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  5 25  30, of 33 total
+    ███████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  5 25  30, of 34 total
 
     █ High  ░ (Overdue/Imminent/Medium/Normal)
     ```

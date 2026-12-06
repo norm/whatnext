@@ -369,6 +369,9 @@ teardown_file() {
             - [ ] rubedo, the reddening, purpling, or iosis
         tests/deferring/deferred.md:
             - [ ] wait for regular
+        tests/deferring/from.md:
+            - [ ] available now
+            - [ ] write up the session notes
         tests/deferring/phases.md:
             # Bugs
             - [ ] fix bug
@@ -387,6 +390,7 @@ teardown_file() {
                 --ignore-all \
                 example/projects/fountain.md \
                 tests/deferring/deferred.md \
+                tests/deferring/from.md \
                 tests/deferring/phases.md
 
     diff -u <(echo "$expected_output") <(echo "$output")
@@ -412,4 +416,235 @@ teardown_file() {
 
     diff -u <(echo "$expected_output") <(echo "$output")
     [ $status -eq 0 ]
+}
+
+@test "from hides task until its date" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from.md:
+            - [ ] available now
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-02-28 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "from shows task on its date" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from.md:
+            - [ ] available now
+            - [ ] write up the session notes
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-03-01 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "from can be ignored" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from.md:
+            - [ ] available now
+            - [ ] write up the session notes
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-02-28 \
+        run --separate-stderr \
+            whatnext \
+                --ignore-from \
+                tests/deferring/from.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "queue skips task not yet available" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from-queue.md:
+            - [ ] send the invitations
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-02-28 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from-queue.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "queue shows task once available" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from-queue.md:
+            - [ ] book the venue
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-03-01 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from-queue.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "queue presents most important available task" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from-queue-priority.md:
+            # MEDIUM
+            - [ ] choose the menu
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-02-28 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from-queue-priority.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from-queue-priority.md:
+            # HIGH
+            - [ ] book the venue
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-03-01 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from-queue-priority.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "phase blocked by task not yet available" {
+    WHATNEXT_TODAY=2025-02-28 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from-phase.md
+
+    diff -u <(echo "") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "phase shows task once available" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from-phase.md:
+            # Book [phase 1/2]
+            - [ ] book the venue
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-03-01 \
+        run --separate-stderr \
+            whatnext \
+                tests/deferring/from-phase.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "from tasks shown with --all" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/deferring/from.md:
+            - [ ] available now
+            - [ ] write up the session notes
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-02-28 \
+        run --separate-stderr \
+            whatnext \
+                --all \
+                tests/deferring/from.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    [ $status -eq 0 ]
+}
+
+@test "repeated file-level from warns and uses the first" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/repeated/from.md:
+            - [ ] write up the session notes
+        EOF
+    )
+    expected_stderr=$(sed -e 's/^        //' <<"        EOF"
+        WARNING: tests/repeated/from.md: multiple @from, using 2025-03-01
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-03-15 \
+        run --separate-stderr \
+            whatnext \
+                tests/repeated/from.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    diff -u <(echo "$expected_stderr") <(echo "$stderr")
+    [ $status -eq 0 ]
+}
+
+@test "repeated file-level due warns and uses the first" {
+    expected_output=$(sed -e 's/^        //' <<"        EOF"
+        tests/repeated/due.md:
+            # OVERDUE 1d
+            - [ ] prep sprouts
+        EOF
+    )
+    expected_stderr=$(sed -e 's/^        //' <<"        EOF"
+        WARNING: tests/repeated/due.md: multiple @due, using 2025-12-25
+        EOF
+    )
+
+    WHATNEXT_TODAY=2025-12-26 \
+        run --separate-stderr \
+            whatnext \
+                tests/repeated/due.md
+
+    diff -u <(echo "$expected_output") <(echo "$output")
+    diff -u <(echo "$expected_stderr") <(echo "$stderr")
+    [ $status -eq 0 ]
+}
+
+@test "bare and qualified file-level after is an error" {
+    expected_stderr=$(sed -e 's/^        //' <<"        EOF"
+        ERROR: tests/repeated/after-conflict.md: @after with and without files
+        EOF
+    )
+
+    run --separate-stderr \
+        whatnext \
+            tests/repeated/after-conflict.md
+
+    diff -u <(echo "$expected_stderr") <(echo "$stderr")
+    [ $status -eq 1 ]
+}
+
+@test "bare and qualified file-level after is an error in a dependency" {
+    expected_stderr=$(sed -e 's/^        //' <<"        EOF"
+        ERROR: tests/repeated/after-conflict.md: @after with and without files
+        EOF
+    )
+
+    run --separate-stderr \
+        whatnext \
+            tests/repeated/needs-conflict.md
+
+    diff -u <(echo "$expected_stderr") <(echo "$stderr")
+    [ $status -eq 1 ]
 }

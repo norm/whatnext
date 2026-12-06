@@ -28,3 +28,9 @@ Be able to ignore deferring controls to list all incomplete tasks.
 - [X] implement --ignore-queue
 - [X] implement --ignore-phase
 - [X] implement catch-all ignore flag
+
+Deadlines only raise priority as they approach; they never hide a task. A
+task that can't be started until a certain date (eg "after the session") is
+listed from the moment it is written, cluttering the output until then.
+
+- [X] be able to ignore a task completely until a given date

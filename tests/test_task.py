@@ -67,7 +67,7 @@ class TestTask:
 class TestOverdueHeading:
     def test_overdue_by_1_day(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-01",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-01",
             today=date(2025, 1, 2),
         )
         task = file.tasks[0]
@@ -75,7 +75,7 @@ class TestOverdueHeading:
 
     def test_overdue_by_3_days(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-01",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-01",
             today=date(2025, 1, 4),
         )
         task = file.tasks[0]
@@ -83,7 +83,7 @@ class TestOverdueHeading:
 
     def test_overdue_by_1_week(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-01",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-01",
             today=date(2025, 1, 11),
         )
         task = file.tasks[0]
@@ -91,7 +91,7 @@ class TestOverdueHeading:
 
     def test_overdue_by_2_weeks(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-01",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-01",
             today=date(2025, 1, 17),
         )
         task = file.tasks[0]
@@ -99,7 +99,7 @@ class TestOverdueHeading:
 
     def test_overdue_by_5_weeks(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-01",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-01",
             today=date(2025, 2, 10),
         )
         task = file.tasks[0]
@@ -107,7 +107,7 @@ class TestOverdueHeading:
 
     def test_overdue_by_10_years(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2015-01-01",
+            source_string="# Tasks\n- [ ] do thing @due 2015-01-01",
             today=date(2025, 11, 1),
         )
         task = file.tasks[0]
@@ -117,7 +117,7 @@ class TestOverdueHeading:
 class TestImminentHeading:
     def test_imminent_1_day_left(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-10",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-10",
             today=date(2025, 1, 9),
         )
         task = file.tasks[0]
@@ -125,7 +125,7 @@ class TestImminentHeading:
 
     def test_imminent_3_days_left(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-10",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-10",
             today=date(2025, 1, 7),
         )
         task = file.tasks[0]
@@ -133,7 +133,7 @@ class TestImminentHeading:
 
     def test_imminent_2_weeks_left(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-20/3w",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-20/3w",
             today=date(2025, 1, 4),
         )
         task = file.tasks[0]
@@ -141,7 +141,7 @@ class TestImminentHeading:
 
     def test_imminent_on_deadline_day(self):
         file = MarkdownFile(
-            source_string="# Tasks\n- [ ] do thing @2025-01-10",
+            source_string="# Tasks\n- [ ] do thing @due 2025-01-10",
             today=date(2025, 1, 10),
         )
         task = file.tasks[0]

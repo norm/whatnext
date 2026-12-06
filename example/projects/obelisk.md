@@ -7,10 +7,10 @@ Something   something    star    gate
 - [X] **secure desert burial site**
 - [ ] research into runic meaning
 - [/] carve runes into obelisk
-- [ ] **bury obelisk in desert** @2026-01-05
+- [ ] **bury obelisk in desert** @due 2026-01-05
 
     # Preparation
-    - [ ] take star gate measurements @2025-06-01
+    - [ ] take star gate measurements @due 2025-06-01
 
 ## Discovery
 
@@ -18,4 +18,4 @@ Something   something    star    gate
 Mess with Jackson
 ~~~
 
-- [<] watch archaeologists discover (needs time machine) @1994-10-28
+- [<] watch archaeologists discover (needs time machine) @due 1994-10-28

@@ -6,7 +6,7 @@ typing out the `--ignore` option, there are three ways of doing this.
 
 ## Exclude part of a file
 
-To stop tasks being read after some point in a file, add this marker on a
+To stop tasks being read after some point in a file, add this directive on a
 line by itself:
 
 ```markdown
@@ -20,7 +20,7 @@ text separate from actual tasks.
 ## Exclude a single file
 
 To have a file declare itself not suitable for finding tasks within,
-add this marker anywhere in the file:
+add this directive anywhere in the file:
 
 ```markdown
 @notnext [explanation if necessary]

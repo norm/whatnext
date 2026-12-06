@@ -19,8 +19,9 @@ not broken down into subtasks, add `@queue` to the file:
 
 When querying, [priorities](prioritisation.md) and [deadlines](deadlines.md)
 will apply as usual within the file, and only the most important or
-top-most task is presented. If any tasks are marked as in-progress,
-they will all be shown.
+top-most task is presented, skipping any tasks
+[not yet available](deferring.md#from-when). If any tasks are marked as
+in-progress, they will all be shown.
 
 ```bash
 (computer)% whatnext
@@ -53,4 +54,5 @@ include `@phase` in the header:
 
 This creates a dependency chain within the file; the first phase is
 always visible, and subsequent phases will only show when all previous
-phases are complete.
+phases are complete. A task not yet available because of `@from` is still
+incomplete, so it holds back the phases after it.

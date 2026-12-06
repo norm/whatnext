@@ -1,3 +1,4 @@
+from collections import namedtuple
 from datetime import date, timedelta
 from enum import Enum
 import os
@@ -88,8 +89,9 @@ class Task:
         imminent=None,
         annotation=None,
         line=None,
-        deferred=None,
+        after=None,
         phase=None,
+        from_=None,
     ):
         self.file = file
         self.heading = heading
@@ -100,8 +102,9 @@ class Task:
         self.imminent = imminent
         self.annotation = annotation
         self.line = line
-        self.deferred = deferred
+        self.after = after
         self.phase = phase
+        self.from_ = from_
 
     def as_dict(self):
         # provided for easier testing
@@ -114,8 +117,9 @@ class Task:
             "imminent": self.imminent,
             "annotation": self.annotation,
             "line": self.line,
-            "deferred": self.deferred,
+            "after": self.after,
             "phase": self.phase,
+            "from_": self.from_,
         }
 
     def wrapped_task(self, width=80, indent="    ", text_colour=None):
@@ -213,6 +217,27 @@ class Task:
         )
 
 
+class DirectiveError(Exception):
+    pass
+
+
+Heading = namedtuple(
+    "Heading", "level text priority after phase from_ due imminent"
+)
+
+
+def directive_pattern(directive):
+    # also matches a bare directive, which applies to the whole file
+    return re.compile(rf"""
+        ^
+            (.*?) \s*
+            (?<!\S)         # starts a word, so a backtick or backslash escapes it
+            {directive}
+            \s*
+        $
+    """, re.VERBOSE)
+
+
 class MarkdownFile:
     HEADING_PATTERN = re.compile(r"""
         ^
@@ -223,34 +248,22 @@ class MarkdownFile:
         ^
             (\s*) -[ ] \[ (.) \]
     """, re.VERBOSE)
-    DEADLINE_PATTERN = re.compile(r"""
-        ^
-            (.+?)
+    DUE_PATTERN = directive_pattern(r"""
+            @due \s+ (\d{4}-\d{2}-\d{2})
             (?:
-                \s+
-                @(\d{4}-\d{2}-\d{2})
-                (?:
-                    /(\d+)([wd])
-                )?
+                /(\d+)([wd])
             )?
-            \s*
-        $
-    """, re.VERBOSE)
+    """)
     ANNOTATION_INFO = "whatnext"
     FENCE_PATTERN = re.compile(r"^(`{3,}|~{3,})")
-    AFTER_PATTERN = re.compile(r"""
-        ^
-            (.+?)           # text before @after (non-greedy)
-            \s+             # whitespace before @after
+    AFTER_PATTERN = directive_pattern(r"""
             @after          # literal @after
             (?:             # optional files group
                 \s+         # whitespace before files
                 (.+)        # file names (space-separated)
             )?
-            \s*             # trailing whitespace
-        $
-    """, re.VERBOSE)
-    FILE_AFTER_PATTERN = re.compile(r"^@after(?:\s+(.+))?\s*$")
+    """)
+    FROM_PATTERN = directive_pattern(r"@from\s+(\d{4}-\d{2}-\d{2})")
     INCLUDE_PATTERN = re.compile(r"^@include\s+(.+?)\s*$")
     NOTNEXT_PATTERN = re.compile(r"^@notnext(?:\s|$)")
     QUEUE_PATTERN = re.compile(r"^@queue(?:\s|$)")
@@ -291,29 +304,27 @@ class MarkdownFile:
         self.tasks = self.extract_tasks()
 
     @staticmethod
-    def parse_deadline(text):
-        match = MarkdownFile.DEADLINE_PATTERN.match(text)
-        if match is None:
-            return (None, None, text)
-        cleaned = match.group(1)
-        date_str = match.group(2)
-        if date_str is None:
-            return (None, None, cleaned)
+    def parse_date(date_str):
         try:
-            due = date.fromisoformat(date_str)
+            return date.fromisoformat(date_str)
         except ValueError:
+            return None
+
+    @staticmethod
+    def parse_due(text):
+        match = MarkdownFile.DUE_PATTERN.match(text)
+        if not match:
+            return (None, None, text)
+        due = MarkdownFile.parse_date(match.group(2))
+        if due is None:
             # preserve invalid date in output so user can see and fix it
             return (None, None, text)
         urgency = MarkdownFile.DEFAULT_URGENCY
-        if match.group(3) and match.group(4):
-            amount = int(match.group(3))
-            unit = match.group(4)
-            if unit == "d":
-                urgency = timedelta(days=amount)
-            elif unit == "w":
-                urgency = timedelta(weeks=amount)
-        imminent = due - urgency
-        return (due, imminent, cleaned)
+        if match.group(4) == "d":
+            urgency = timedelta(days=int(match.group(3)))
+        elif match.group(4) == "w":
+            urgency = timedelta(weeks=int(match.group(3)))
+        return (due, due - urgency, match.group(1))
 
     def resolve_relative_path(self, dep, base=None):
         if base is None:
@@ -333,6 +344,60 @@ class MarkdownFile:
             resolved = [self.resolve_relative_path(dep) for dep in files_str.split()]
             return (resolved, cleaned)
         return ([], cleaned)
+
+    @staticmethod
+    def parse_from(text):
+        match = MarkdownFile.FROM_PATTERN.match(text)
+        if not match:
+            return (None, text)
+        from_ = MarkdownFile.parse_date(match.group(2))
+        if from_ is None:
+            # preserve invalid date in output so user can see and fix it
+            return (None, text)
+        return (from_, match.group(1).strip())
+
+    def parse_directives(self, text):
+        # @after takes everything following it, so is parsed first
+        after, text = self.parse_after(text)
+        # @from and @due can end the text in either order
+        from_ = due = imminent = None
+        parsed = True
+        while parsed:
+            parsed = False
+            if from_ is None:
+                from_, text = self.parse_from(text)
+                if from_ is not None:
+                    parsed = True
+            if due is None:
+                due, imminent, text = self.parse_due(text)
+                if due is not None:
+                    parsed = True
+        return (after, from_, due, imminent, text.strip())
+
+    def is_file_directive(self, line):
+        # a line holding only directives applies them to the whole file
+        *settings, text = self.parse_directives(line)
+        return not text and any(setting is not None for setting in settings)
+
+    def keep_first(self, directive, first, repeat):
+        # a repeated file-level directive is ignored, with a warning
+        if first is None:
+            return repeat
+        if repeat is not None:
+            self.warnings.append(
+                f"WARNING: {self.display_path}: "
+                f"multiple {directive}, using {first}"
+            )
+        return first
+
+    @staticmethod
+    def most_specific(*settings):
+        # settings run from least to most specific, None means not set
+        result = None
+        for setting in settings:
+            if setting is not None:
+                result = setting
+        return result
 
     @staticmethod
     def parse_phase(text):
@@ -366,12 +431,8 @@ class MarkdownFile:
 
     def extract_tasks(self):
         tasks = []
-        for heading, lines, priority, annotation, deferred, phase in self.sections():
-            tasks.extend(
-                self.tasks_in_section(
-                    heading, lines, priority, annotation, deferred, phase
-                )
-            )
+        for section in self.sections():
+            tasks.extend(self.tasks_in_section(*section))
         return tasks
 
     @staticmethod
@@ -380,6 +441,24 @@ class MarkdownFile:
             line.startswith(delimiter)
             and not line.strip()[len(delimiter):]
         )
+
+    def fenced(self, numbered_lines):
+        # adds to each (number, line) the info string of the fenced block
+        # it is part of (None outside one), and whether it is a fence line
+        delimiter = None
+        info = None
+        for number, line in numbered_lines:
+            if delimiter is not None:
+                is_fence = self.is_fence_close(line, delimiter)
+                yield number, line, info, is_fence
+                if is_fence:
+                    delimiter = None
+            elif match := self.FENCE_PATTERN.match(line):
+                delimiter = match.group(1)
+                info = line[len(delimiter):].strip()
+                yield number, line, info, True
+            else:
+                yield number, line, None, False
 
     def read_lines(self, path=None, keep_directives=True):
         root = path is None
@@ -397,24 +476,34 @@ class MarkdownFile:
         # @include does not copy over file-level directives to the output,
         # but does first apply the result of @stop within the file
         kept = []
-        for line in lines:
-            if self.STOP_PATTERN.match(line):
-                break
-            if self.QUEUE_PATTERN.match(line):
-                continue
-            if self.NOTNEXT_PATTERN.match(line):
-                continue
-            if self.FILE_AFTER_PATTERN.match(line):
-                continue
+        opening = None
+        for _, line, fence, is_fence in self.fenced(enumerate(lines)):
+            if fence is None:
+                if self.STOP_PATTERN.match(line):
+                    break
+                if self.QUEUE_PATTERN.match(line):
+                    continue
+                if self.NOTNEXT_PATTERN.match(line):
+                    continue
+                if self.is_file_directive(line):
+                    continue
+            elif is_fence:
+                if opening is None:
+                    opening = line
+                else:
+                    opening = None
             kept.append(line)
+        # an unclosed fence in an included file ends with that file
+        if opening is not None:
+            kept.append(self.FENCE_PATTERN.match(opening).group(1))
         return kept
 
     def expand_includes(self, lines, base):
         expanded = []
         root_abs = os.path.abspath(self.path)
-        for line in lines:
+        for _, line, fence, _ in self.fenced(enumerate(lines)):
             match = self.INCLUDE_PATTERN.match(line)
-            if match is None:
+            if fence is not None or match is None:
                 expanded.append(line)
                 continue
             target = match.group(1)
@@ -436,26 +525,12 @@ class MarkdownFile:
 
     def relevant_content(self):
         lines = []
-        in_fence = False
-        fence_delimiter = None
-        is_annotation = False
         in_task = False
 
-        for line_index, line in enumerate(self.read_lines(), 1):
-            if in_fence:
-                if is_annotation:
-                    lines.append((line_index, line))
-                if self.is_fence_close(line, fence_delimiter):
-                    in_fence = False
-                    fence_delimiter = None
-                    is_annotation = False
-                continue
-            if fence_match := self.FENCE_PATTERN.match(line):
-                fence_delimiter = fence_match.group(1)
-                in_fence = True
-                info_string = line[len(fence_delimiter):].strip()
-                is_annotation = info_string == self.ANNOTATION_INFO
-                if is_annotation:
+        numbered = enumerate(self.read_lines(), 1)
+        for line_index, line, fence, _ in self.fenced(numbered):
+            if fence is not None:
+                if fence == self.ANNOTATION_INFO:
                     lines.append((line_index, line))
                 continue
             # Task continuation lines
@@ -474,7 +549,7 @@ class MarkdownFile:
                     self.warnings.append(
                         "WARNING: @phase has no meaning except in a header"
                     )
-            elif self.FILE_AFTER_PATTERN.match(line):
+            elif self.is_file_directive(line):
                 lines.append((line_index, line))
             elif self.NOTNEXT_PATTERN.match(line):
                 lines.append((line_index, line))
@@ -493,16 +568,31 @@ class MarkdownFile:
         lines = self.relevant_content()
 
         # scan for file-level directives
-        file_deferred = None
-        for _, line in lines:
-            if match := self.FILE_AFTER_PATTERN.match(line):
-                files_str = match.group(1)
-                if files_str:
-                    file_deferred = [
-                        self.resolve_relative_path(dep) for dep in files_str.split()
-                    ]
-                else:
-                    file_deferred = []
+        file_after = None
+        file_from = None
+        file_due = None
+        file_imminent = None
+        for _, line, fence, _ in self.fenced(lines):
+            if fence is not None:
+                continue
+            if self.is_file_directive(line):
+                line_after, line_from, line_due, line_imminent, _ = (
+                    self.parse_directives(line)
+                )
+                if line_after is not None:
+                    if file_after is None:
+                        file_after = line_after
+                    elif (line_after == []) != (file_after == []):
+                        raise DirectiveError(
+                            f"{self.display_path}: @after with and without files"
+                        )
+                    else:
+                        file_after = file_after + line_after
+                file_from = self.keep_first("@from", file_from, line_from)
+                # the imminent date belongs to whichever @due is kept
+                if file_due is None:
+                    file_imminent = line_imminent
+                file_due = self.keep_first("@due", file_due, line_due)
             if self.NOTNEXT_PATTERN.match(line):
                 self.notnext = True
             if self.QUEUE_PATTERN.match(line):
@@ -514,29 +604,22 @@ class MarkdownFile:
         section_lines = []
         results = []
 
-        # stack stores (level, text, priority, deferred, phase) -- explicit level
-        # needed for skipped headings (# -> ### -> ##, where position != depth)
+        # explicit level needed for skipped headings
+        # (# -> ### -> ##, where position != depth)
         stack = []
-        deferred = file_deferred
+        after = file_after
         phase = None
+        from_ = file_from
+        due = file_due
+        imminent = file_imminent
         phase_counter = 0
-        in_annotation = False
-        annotation_delimiter = None
 
-        for line_index, line in lines:
-            if in_annotation:
-                if self.is_fence_close(line, annotation_delimiter):
-                    in_annotation = False
-                    annotation_delimiter = None
-                else:
+        for line_index, line, fence, is_fence in self.fenced(lines):
+            if fence is not None:
+                if not is_fence:
                     annotation_parts.append(line)
                 continue
-            if fence_match := self.FENCE_PATTERN.match(line):
-                delimiter = fence_match.group(1)
-                in_annotation = True
-                annotation_delimiter = delimiter
-                continue
-            if self.FILE_AFTER_PATTERN.match(line):
+            if self.is_file_directive(line):
                 continue
             if self.NOTNEXT_PATTERN.match(line):
                 continue
@@ -545,40 +628,45 @@ class MarkdownFile:
                     annotation = " ".join(" ".join(annotation_parts).split()) or None
                     results.append((
                         heading, section_lines, priority,
-                        annotation, deferred, phase,
+                        annotation, after, phase, from_, due, imminent,
                     ))
                     section_lines = []
                     annotation_parts = []
                 level = len(match.group(1))
-                while stack and stack[-1][0] >= level:
+                while stack and stack[-1].level >= level:
                     stack.pop()
-                heading_text = match.group(2)
-                heading_deferred, after_cleaned = self.parse_after(heading_text)
-                is_phase, cleaned_heading = self.parse_phase(after_cleaned)
+                (
+                    heading_after, heading_from, heading_due, heading_imminent,
+                    heading_text,
+                ) = self.parse_directives(match.group(2))
+                is_phase, cleaned_heading = self.parse_phase(heading_text)
                 if is_phase:
                     phase_counter += 1
                     heading_phase = phase_counter
                 else:
                     heading_phase = None
                 heading_priority = self.parse_priority(cleaned_heading)
-                stack.append((
-                    level, cleaned_heading, heading_priority,
-                    heading_deferred, heading_phase,
+                stack.append(Heading(
+                    level, cleaned_heading, heading_priority, heading_after,
+                    heading_phase, heading_from, heading_due, heading_imminent,
                 ))
                 heading = "# " + " / ".join(
-                    self.strip_emphasis(text) for _, text, _, _, _ in stack
+                    self.strip_emphasis(entry.text) for entry in stack
                 )
-                priority = min((p for _, _, p, _, _ in stack), key=lambda p: p.value)
-                # find the most specific (deepest) deferred setting
-                deferred = file_deferred
-                for _, _, _, stack_deferred, _ in stack:
-                    if stack_deferred is not None:
-                        deferred = stack_deferred
-                # find the most specific (deepest) phase setting
-                phase = None
-                for _, _, _, _, stack_phase in stack:
-                    if stack_phase is not None:
-                        phase = stack_phase
+                priority = min(
+                    (entry.priority for entry in stack), key=lambda p: p.value
+                )
+                after = self.most_specific(
+                    file_after, *(entry.after for entry in stack)
+                )
+                phase = self.most_specific(*(entry.phase for entry in stack))
+                from_ = self.most_specific(
+                    file_from, *(entry.from_ for entry in stack)
+                )
+                due = self.most_specific(file_due, *(entry.due for entry in stack))
+                imminent = self.most_specific(
+                    file_imminent, *(entry.imminent for entry in stack)
+                )
             else:
                 section_lines.append((line_index, line))
 
@@ -589,8 +677,11 @@ class MarkdownFile:
                 section_lines,
                 priority,
                 annotation,
-                deferred,
+                after,
                 phase,
+                from_,
+                due,
+                imminent,
             ))
 
         self.total_phases = phase_counter
@@ -604,8 +695,11 @@ class MarkdownFile:
         task_content,
         line_index,
         annotation,
-        section_deferred,
+        section_after,
         section_phase,
+        section_from,
+        section_due,
+        section_imminent,
     ):
         state = State.from_marker(marker)
         if state is None:
@@ -615,17 +709,20 @@ class MarkdownFile:
             )
             return None
 
-        # parse @after first, then deadline from remaining text
-        task_deferred, after_cleaned = self.parse_after(task_content)
-        due, imminent_date, cleaned_text = self.parse_deadline(after_cleaned)
+        task_after, task_from, task_due, task_imminent, cleaned_text = (
+            self.parse_directives(task_content)
+        )
+        if not cleaned_text:
+            # a task must have text, so directives alone are its text
+            task_after = task_from = task_due = task_imminent = None
+            cleaned_text = task_content
         display_text = self.strip_emphasis(cleaned_text)
         display_text = " ".join(display_text.split())
 
-        # task-level @after overrides section-level
-        if task_deferred is not None:
-            deferred = task_deferred
-        else:
-            deferred = section_deferred
+        after = self.most_specific(section_after, task_after)
+        from_ = self.most_specific(section_from, task_from)
+        due = self.most_specific(section_due, task_due)
+        imminent = self.most_specific(section_imminent, task_imminent)
 
         if state in {State.COMPLETE, State.CANCELLED}:
             priority = None
@@ -634,7 +731,7 @@ class MarkdownFile:
             priority = min(heading_priority, task_priority, key=lambda p: p.value)
         elif self.today > due:
             priority = Priority.OVERDUE
-        elif self.today >= imminent_date:
+        elif self.today >= imminent:
             task_priority = self.parse_priority(cleaned_text)
             emphasis = min(heading_priority, task_priority, key=lambda p: p.value)
             if emphasis == Priority.NORMAL:
@@ -651,11 +748,12 @@ class MarkdownFile:
             state,
             priority,
             due,
-            imminent_date,
+            imminent,
             annotation,
             line_index,
-            deferred,
+            after,
             section_phase,
+            from_,
         )
 
     def tasks_in_section(
@@ -664,8 +762,11 @@ class MarkdownFile:
         lines,
         heading_priority,
         annotation,
-        section_deferred,
+        section_after,
         section_phase,
+        section_from,
+        section_due,
+        section_imminent,
     ):
         prefix_width = len("- [.] ")
         tasks = []
@@ -701,8 +802,11 @@ class MarkdownFile:
                     task_content,
                     task_line,
                     annotation,
-                    section_deferred,
+                    section_after,
                     section_phase,
+                    section_from,
+                    section_due,
+                    section_imminent,
                 )
                 if task is not None:
                     tasks.append(task)

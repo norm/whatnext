@@ -1,6 +1,22 @@
 # Changelog
 
 
+## [v4.0] - 2026-12-06
+
+**Breaking change:** deadlines have gone from raw dates like `@2025-12-25` to
+using the `due` directive: `@due 2025-12-25`.
+
+**Added:**
+- `@from 2025-12-25` hides tasks until that date, and `--ignore-from` ignores
+  `@from` constraints.
+- `@due` works on headers and whole files, not just tasks.
+
+**Fixed:**
+- Directives inside fences, blockquotes and indented code are ignored.
+- An unclosed fence in an included file no longer swallows the rest.
+- Directives must start a word, so `user@due 2025-12-15` is just text.
+
+
 ## [v3.6] - 2026-11-13
 
 **Added:**

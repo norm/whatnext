@@ -207,6 +207,8 @@ function setup {
             - [ ] prep the make-ahead gravy
             - [ ] roast the potatoes
             - [ ] prep sprouts
+            # Project Tinsel / Afterwards
+            - [ ] write thank-you letters
 
         projects/harvest.md:
             # Project Harvest / Hardening off / FINISHED
